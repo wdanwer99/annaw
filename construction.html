@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANNAW Architecture – Construction</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --gold: #C9A84C;
+            --gold-light: #E2C97E;
+            --gold-dim: rgba(201,168,76,0.15);
+            --dark: #080D0B;
+            --dark-2: #0E1612;
+            --dark-3: #141F1A;
+            --surface: #111a16;
+            --text: #F0EAD6;
+            --muted: #8A9990;
+            --line: rgba(201,168,76,0.2);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--dark);
+            color: var(--text);
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* Custom cursor */
+        .cursor {
+            width: 8px; height: 8px;
+            background: var(--gold);
+            border-radius: 50%;
+            position: fixed; top: 0; left: 0;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.1s;
+        }
+        .cursor-ring {
+            width: 36px; height: 36px;
+            border: 1px solid rgba(201,168,76,0.5);
+            border-radius: 50%;
+            position: fixed; top: 0; left: 0;
+            pointer-events: none;
+            z-index: 9998;
+            transition: transform 0.25s ease, width 0.3s, height 0.3s, opacity 0.3s;
+        }
+
+        /* ─── NOISE OVERLAY ─── */
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none; z-index: 9997; opacity: 0.4;
+        }
+
+        /* ─── NAV ─── */
+        nav {
+            position: fixed; top: 0; width: 100%; z-index: 100;
+            padding: 1.5rem 4rem;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid transparent;
+            transition: all 0.4s;
+        }
+        nav.scrolled {
+            background: rgba(8,13,11,0.92);
+            backdrop-filter: blur(20px);
+            border-bottom-color: var(--line);
+        }
+        .nav-logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.4rem;
+            font-weight: 300;
+            letter-spacing: 0.25em;
+            color: var(--gold);
+            text-decoration: none;
+        }
+        .nav-links {
+            display: flex; gap: 2.5rem; list-style: none; align-items: center;
+        }
+        .nav-links a {
+            color: var(--muted); text-decoration: none;
+            font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover { color: var(--gold); }
+        .nav-cta {
+            background: var(--gold); color: var(--dark) !important;
+            padding: 0.55rem 1.4rem; border-radius: 2px;
+            font-weight: 500 !important;
+        }
+        .nav-cta:hover { background: var(--gold-light) !important; }
+
+        .lang-btn {
+            background: transparent; border: 1px solid var(--line);
+            color: var(--muted); padding: 0.4rem 1rem;
+            border-radius: 2px; cursor: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.75rem; letter-spacing: 0.1em;
+            transition: all 0.3s;
+        }
+        .lang-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+        .hamburger { display: none; flex-direction: column; gap: 5px; cursor: none; }
+        .hamburger span { width: 24px; height: 1.5px; background: var(--text); transition: 0.3s; }
+
+        /* ─── HERO ─── */
+        .hero {
+            min-height: 100vh;
+            display: grid; grid-template-columns: 1fr 1fr;
+            align-items: center;
+            padding: 0 4rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: radial-gradient(ellipse 60% 80% at 70% 50%, rgba(201,168,76,0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Big decorative text */
+        .hero-bg-text {
+            position: absolute;
+            right: -2rem; top: 50%;
+            transform: translateY(-50%);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(8rem, 18vw, 18rem);
+            font-weight: 300;
+            color: rgba(201,168,76,0.04);
+            letter-spacing: -0.05em;
+            line-height: 1;
+            pointer-events: none;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .hero-left { position: relative; z-index: 1; }
+
+        .hero-label {
+            display: inline-flex; align-items: center; gap: 0.75rem;
+            font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+            color: var(--gold); margin-bottom: 2rem;
+            opacity: 0; animation: fadeUp 0.8s 0.2s forwards;
+        }
+        .hero-label::before {
+            content: ''; width: 2rem; height: 1px; background: var(--gold);
+        }
+
+        .hero h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(3rem, 6vw, 5.5rem);
+            font-weight: 300;
+            line-height: 1.05;
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            opacity: 0; animation: fadeUp 0.8s 0.4s forwards;
+        }
+        .hero h1 em {
+            font-style: italic; color: var(--gold);
+        }
+
+        .hero-desc {
+            font-size: 0.95rem; color: var(--muted); line-height: 1.8;
+            max-width: 420px; margin-bottom: 3rem;
+            opacity: 0; animation: fadeUp 0.8s 0.6s forwards;
+        }
+
+        .hero-actions {
+            display: flex; gap: 1rem; align-items: center;
+            opacity: 0; animation: fadeUp 0.8s 0.8s forwards;
+        }
+        .btn-gold {
+            background: var(--gold); color: var(--dark);
+            padding: 0.9rem 2.2rem; border-radius: 2px;
+            font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase;
+            font-weight: 500; text-decoration: none;
+            transition: all 0.3s;
+        }
+        .btn-gold:hover { background: var(--gold-light); transform: translateY(-2px); }
+        .btn-outline {
+            color: var(--text); border: 1px solid var(--line);
+            padding: 0.9rem 2.2rem; border-radius: 2px;
+            font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase;
+            text-decoration: none; transition: all 0.3s;
+        }
+        .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+        .hero-right {
+            position: relative; z-index: 1;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; animation: fadeIn 1.2s 0.5s forwards;
+        }
+        .hero-img-wrap {
+            position: relative; width: 100%; max-width: 480px;
+        }
+        /* .hero-img-wrap::before {
+            content: '';
+            position: absolute; inset: -1px;
+            border: 1px solid var(--line); border-radius: 4px;
+            transform: translate(16px, 16px);
+        } */
+        .hero-img-wrap img {
+            width: 100%; border-radius: 4px; display: block;
+            filter: brightness(0.85) contrast(1.1);
+        }
+        .hero-stats {
+            position: absolute; bottom: -2rem; left: -2rem;
+            background: var(--dark-3); border: 1px solid var(--line);
+            border-radius: 4px; padding: 1.25rem 1.5rem;
+            display: flex; gap: 2rem;
+        }
+        .hero-stat { text-align: center; }
+        .hero-stat .num {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem; color: var(--gold); line-height: 1;
+        }
+        .hero-stat .lbl { font-size: 0.65rem; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-top: 0.25rem; }
+
+        /* ─── DIVIDER ─── */
+        .divider {
+            display: flex; align-items: center; gap: 1.5rem;
+            padding: 0 4rem; margin: 4rem 0;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px; background: var(--line);
+        }
+        .divider span {
+            font-size: 0.65rem; letter-spacing: 0.25em; color: var(--gold); text-transform: uppercase;
+        }
+
+        /* ─── ABOUT ─── */
+        .about {
+            padding: 8rem 4rem;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center;
+        }
+        .section-label {
+            font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase;
+            color: var(--gold); margin-bottom: 1.5rem;
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .section-label::before { content: ''; width: 1.5rem; height: 1px; background: var(--gold); }
+
+        .about h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.2rem, 4vw, 3.5rem);
+            font-weight: 300; line-height: 1.15; margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+        .about p { color: var(--muted); line-height: 1.9; font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+        .about-stats {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+            margin-top: 2.5rem;
+        }
+        .about-stat {
+            padding: 1.5rem; border-right: 1px solid var(--line);
+            transition: background 0.3s;
+        }
+        .about-stat:last-child { border-right: none; }
+        .about-stat:hover { background: var(--gold-dim); }
+        .about-stat .n {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2.5rem; color: var(--gold); line-height: 1;
+        }
+        .about-stat .l { font-size: 0.7rem; letter-spacing: 0.1em; color: var(--muted); margin-top: 0.4rem; text-transform: uppercase; }
+
+        .about-visual {
+            position: relative;
+        }
+        .about-visual-box {
+            width: 100%; aspect-ratio: 4/5;
+            background: linear-gradient(135deg, var(--dark-3), var(--surface));
+            border: 1px solid var(--line); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative;
+        }
+        .about-visual-box img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; }
+        .about-visual-box::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(to top, rgba(8,13,11,0.6) 0%, transparent 50%);
+        }
+        .about-badge {
+            position: absolute; top: 1.5rem; right: -1.5rem;
+            background: var(--gold); color: var(--dark);
+            width: 5rem; height: 5rem; border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 0.55rem; letter-spacing: 0.1em; text-transform: uppercase; text-align: center;
+            font-weight: 600;
+        }
+        .about-badge span { font-size: 1.3rem; font-family: 'Cormorant Garamond', serif; font-weight: 300; display: block; line-height: 1; }
+
+        /* ─── SERVICES ─── */
+        .services {
+            padding: 8rem 4rem;
+            background: var(--dark-2);
+        }
+        .services-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 4rem;
+        }
+        .services h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 300; color: var(--text);
+        }
+
+        .services-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+            background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+        }
+        .service-card {
+            background: var(--dark-2); padding: 2.5rem 2rem;
+            transition: background 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .service-card::before {
+            content: '';
+            position: absolute; bottom: 0; left: 0; right: 0;
+            height: 2px; background: var(--gold);
+            transform: scaleX(0); transform-origin: left;
+            transition: transform 0.4s;
+        }
+        .service-card:hover { background: var(--dark-3); }
+        .service-card:hover::before { transform: scaleX(1); }
+
+        .service-num {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 3.5rem; color: rgba(201,168,76,0.12);
+            line-height: 1; margin-bottom: 1.5rem;
+            transition: color 0.3s;
+        }
+        .service-card:hover .service-num { color: rgba(201,168,76,0.25); }
+        .service-icon-wrap { font-size: 1.8rem; margin-bottom: 1rem; }
+        .service-card h3 {
+            font-size: 1rem; letter-spacing: 0.05em; color: var(--text);
+            margin-bottom: 0.75rem;
+        }
+        .service-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.8; }
+
+        /* ─── PROJECTS ─── */
+        .projects { padding: 8rem 4rem; }
+        .projects-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 3rem;
+        }
+        .projects h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 300;
+        }
+
+        .filter-row {
+            display: flex; gap: 0.5rem;
+        }
+        .filter-btn {
+            padding: 0.5rem 1.2rem;
+            background: transparent; border: 1px solid var(--line);
+            color: var(--muted); border-radius: 2px; cursor: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;
+            transition: all 0.3s;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--gold); border-color: var(--gold); color: var(--dark);
+        }
+
+        .projects-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+        }
+        .project-card {
+            position: relative; border-radius: 4px; overflow: hidden;
+            aspect-ratio: 3/4; cursor: none;
+        }
+        .project-card.wide { grid-column: span 2; aspect-ratio: 16/9; }
+        .project-card img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.6s ease;
+            filter: brightness(0.7);
+        }
+        .project-card:hover img { transform: scale(1.05); }
+        .project-info {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 2rem;
+            background: linear-gradient(transparent, rgba(8,13,11,0.9));
+            transform: translateY(1rem); opacity: 0;
+            transition: all 0.4s;
+        }
+        .project-card:hover .project-info { transform: translateY(0); opacity: 1; }
+        .project-cat {
+            font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+            color: var(--gold); margin-bottom: 0.5rem;
+        }
+        .project-info h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 300; }
+        .project-link-btn {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            color: var(--gold); text-decoration: none;
+            font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;
+            margin-top: 0.75rem;
+            transition: gap 0.3s;
+        }
+        .project-link-btn:hover { gap: 0.9rem; }
+        .project-link-btn::after { content: '→'; }
+
+        /* ─── TEAM ─── */
+        .team {
+            padding: 8rem 4rem;
+            background: var(--dark-2);
+        }
+        .team h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 300;
+            margin-bottom: 4rem;
+        }
+        .team-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; max-width: 700px; }
+        .team-card {
+            background: var(--dark-3); border: 1px solid var(--line);
+            border-radius: 4px; overflow: hidden;
+            transition: border-color 0.3s;
+        }
+        .team-card:hover { border-color: var(--gold); }
+        .team-img {
+            position: relative; aspect-ratio: 1;
+            overflow: hidden;
+        }
+        .team-img img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.5s;
+        }
+        .team-card:hover .team-img img { transform: scale(1.05); }
+        .team-overlay {
+            position: absolute; inset: 0;
+            background: rgba(8,13,11,0.7);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .team-card:hover .team-overlay { opacity: 1; }
+        .team-overlay a {
+            color: var(--text); font-size: 1.8rem; text-decoration: none;
+            transform: translateY(10px); transition: transform 0.3s;
+        }
+        .team-card:hover .team-overlay a { transform: translateY(0); }
+        .team-info { padding: 1.5rem; }
+        .team-info h3 { font-size: 1rem; color: var(--text); margin-bottom: 0.25rem; }
+        .team-info p { font-size: 0.78rem; color: var(--gold); letter-spacing: 0.08em; }
+
+        /* ─── CONTACT ─── */
+        .contact {
+            padding: 8rem 4rem;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: start;
+        }
+        .contact-left h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.2rem, 4vw, 3.5rem); font-weight: 300;
+            line-height: 1.1; margin-bottom: 2rem;
+        }
+        .contact-left h2 em { font-style: italic; color: var(--gold); }
+
+        .contact-details { display: flex; flex-direction: column; gap: 1.5rem; }
+        .contact-item { display: flex; gap: 1rem; align-items: flex-start; }
+        .contact-item-icon {
+            width: 2.5rem; height: 2.5rem; border: 1px solid var(--line);
+            border-radius: 2px; display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; flex-shrink: 0;
+        }
+        .contact-item-text strong {
+            display: block; font-size: 0.7rem; letter-spacing: 0.12em;
+            text-transform: uppercase; color: var(--gold); margin-bottom: 0.25rem;
+        }
+        .contact-item-text p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+        .contact-form { display: flex; flex-direction: column; gap: 1.2rem; }
+        .form-group { position: relative; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            background: var(--dark-3); border: 1px solid var(--line);
+            color: var(--text); padding: 1rem 1.2rem;
+            border-radius: 2px; outline: none;
+            font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: var(--gold);
+        }
+        .form-group input::placeholder, .form-group textarea::placeholder {
+            color: var(--muted);
+        }
+        .form-group textarea { resize: vertical; min-height: 120px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+        .submit-btn {
+            background: var(--gold); color: var(--dark);
+            border: none; padding: 1rem 2rem;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase;
+            font-weight: 500; border-radius: 2px; cursor: none;
+            transition: all 0.3s; text-align: left;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .submit-btn:hover { background: var(--gold-light); }
+        .submit-btn span { font-size: 1.2rem; }
+
+        /* ─── FOOTER ─── */
+        footer {
+            background: var(--dark-2); border-top: 1px solid var(--line);
+            padding: 3rem 4rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .footer-logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.2rem; font-weight: 300; letter-spacing: 0.2em; color: var(--gold);
+        }
+        .footer-links { display: flex; gap: 2rem; }
+        .footer-links a {
+            color: var(--muted); text-decoration: none;
+            font-size: 0.8rem; letter-spacing: 0.08em;
+            transition: color 0.3s;
+        }
+        .footer-links a:hover { color: var(--gold); }
+        .footer-copy { font-size: 0.75rem; color: var(--muted); }
+
+        /* ─── ANIMATIONS ─── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .reveal {
+            opacity: 0; transform: translateY(30px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* ─── SCROLLBAR ─── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--dark); }
+        ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 900px) {
+            nav { padding: 1.2rem 2rem; }
+            .nav-links { display: none; }
+            .hamburger { display: flex; }
+            .nav-links.open {
+                display: flex; flex-direction: column;
+                position: absolute; top: 100%; left: 0; right: 0;
+                background: rgba(8,13,11,0.97); padding: 2rem;
+                border-bottom: 1px solid var(--line); gap: 1.5rem;
+            }
+            .hero { grid-template-columns: 1fr; padding: 6rem 2rem 4rem; text-align: center; }
+            .hero-right { display: none; }
+            .hero-actions { justify-content: center; }
+            .about, .contact { grid-template-columns: 1fr; padding: 5rem 2rem; gap: 3rem; }
+            .services { padding: 5rem 2rem; }
+            .services-grid { grid-template-columns: 1fr; }
+            .projects { padding: 5rem 2rem; }
+            .projects-grid { grid-template-columns: 1fr; }
+            .project-card.wide { grid-column: span 1; aspect-ratio: 3/2; }
+            .team { padding: 5rem 2rem; }
+            .team-grid { grid-template-columns: 1fr 1fr; max-width: 100%; }
+            .services-header, .projects-header { flex-direction: column; gap: 1.5rem; align-items: flex-start; }
+            footer { flex-direction: column; gap: 1.5rem; text-align: center; padding: 2rem; }
+            .divider { padding: 0 2rem; }
+            .hero-stats { position: static; margin-top: 1.5rem; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav id="navbar">
+    <a href="index.html" class="nav-logo">ANNAW</a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="#about">About</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#team">Team</a></li>
+        <li><a href="#contact" class="nav-cta">Get In Touch</a></li>
+        <li><button class="lang-btn" id="langToggle">العربية</button></li>
+    </ul>
+    <div class="hamburger" id="hamburger">
+        <span></span><span></span><span></span>
+    </div>
+</nav>
+
+<!-- HERO -->
+<section id="home" class="hero">
+    <div class="hero-bg-text">ANNAW</div>
+    <div class="hero-left">
+        <div class="hero-label">Architecture & Construction</div>
+        <h1>Designing <em>Tomorrow's</em><br>Spaces Today</h1>
+        <p class="hero-desc">Award-winning architectural solutions that blend innovation, sustainability, and timeless design across Sudan and beyond.</p>
+        <div class="hero-actions">
+            <a href="#projects" class="btn-gold">View Our Work</a>
+            <a href="#contact" class="btn-outline">Start a Project</a>
+        </div>
+    </div>
+    <div class="hero-right">
+        <div class="hero-img-wrap">
+            <img src="assets/images/logo.png" alt="ANNAW Architecture">
+            <!-- <div class="hero-stats">
+                <div class="hero-stat"><div class="num">150+</div><div class="lbl">Projects</div></div>
+                <div class="hero-stat"><div class="num">25+</div><div class="lbl">Awards</div></div>
+                <div class="hero-stat"><div class="num">15</div><div class="lbl">Years</div></div>
+            </div> -->
+        </div>
+    </div>
+</section>
+
+<div class="divider"><span>Since 2024</span></div>
+
+<!-- ABOUT -->
+<section id="about" class="about">
+    <div class="reveal">
+        <div class="section-label">About Us</div>
+        <h2>Crafting Spaces That<br>Inspire & Endure</h2>
+        <p>With over 15 years of experience, we specialize in creating innovative architectural solutions that transform spaces and communities across the region.</p>
+        <p>Our commitment to sustainable design and cutting-edge technology sets us apart, delivering projects that stand as landmarks for generations.</p>
+        <div class="about-stats">
+            <div class="about-stat"><div class="n">150+</div><div class="l">Projects Completed</div></div>
+            <!-- <div class="about-stat"><div class="n">25+</div><div class="l">Awards Won</div></div> -->
+            <div class="about-stat"><div class="n">15</div><div class="l">Years Experience</div></div>
+        </div>
+    </div>
+    <div class="about-visual reveal">
+        <div class="about-visual-box">
+            <img src="assets/images/2.jpg" alt="Our Office" onerror="this.style.display='none'">
+        </div>
+        <div class="about-badge"><span>15</span>Years<br>of Excellence</div>
+    </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="services">
+    <div class="services-header reveal">
+        <div>
+            <div class="section-label">What We Do</div>
+            <h2>Our Services</h2>
+        </div>
+    </div>
+    <div class="services-grid">
+        <div class="service-card reveal">
+            <div class="service-num">01</div>
+            <div class="service-icon-wrap">🏢</div>
+            <h3>Commercial Architecture</h3>
+            <p>Office buildings, retail spaces, and mixed-use developments that maximize functionality and aesthetic appeal.</p>
+        </div>
+        <div class="service-card reveal">
+            <div class="service-num">02</div>
+            <div class="service-icon-wrap">🏠</div>
+            <h3>Residential Design</h3>
+            <p>Custom homes and residential complexes designed for modern living with sustainable features.</p>
+        </div>
+        <div class="service-card reveal">
+            <div class="service-num">03</div>
+            <div class="service-icon-wrap">🌱</div>
+            <h3>Sustainable Design</h3>
+            <p>Eco-friendly solutions incorporating green building practices and renewable energy systems.</p>
+        </div>
+        <div class="service-card reveal">
+            <div class="service-num">04</div>
+            <div class="service-icon-wrap">🏛️</div>
+            <h3>Historic Renovation</h3>
+            <p>Preserving architectural heritage while adapting historic buildings for contemporary use.</p>
+        </div>
+        <div class="service-card reveal">
+            <div class="service-num">05</div>
+            <div class="service-icon-wrap">📐</div>
+            <h3>Interior Design</h3>
+            <p>Complete interior solutions that complement architectural design with functional beauty.</p>
+        </div>
+        <div class="service-card reveal">
+            <div class="service-num">06</div>
+            <div class="service-icon-wrap">🏗️</div>
+            <h3>Project Management</h3>
+            <p>End-to-end project oversight ensuring timely delivery and quality construction.</p>
+        </div>
+    </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" class="projects">
+    <div class="projects-header reveal">
+        <div>
+            <div class="section-label">Our Work</div>
+            <h2>Featured Projects</h2>
+        </div>
+        <div class="filter-row">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="commercial">Commercial</button>
+            <button class="filter-btn" data-filter="residential">Residential</button>
+            <button class="filter-btn" data-filter="sustainable">Sustainable</button>
+        </div>
+    </div>
+    <div class="projects-grid">
+        <div class="project-card wide reveal" data-category="commercial">
+            <img src="assets/images/2.jpg" alt="Soba Warehouse">
+            <div class="project-info">
+                <div class="project-cat">Commercial</div>
+                <h3>اعمال مخزن سوبا</h3>
+                <a href="pages/project-detail.html" class="project-link-btn">View Details</a>
+            </div>
+        </div>
+        <div class="project-card reveal" data-category="residential">
+            <img src="assets/images/3.jpg" alt="Riverside Residences">
+            <div class="project-info">
+                <div class="project-cat">Residential</div>
+                <h3>Riverside Residences</h3>
+                <a href="pages/project-detail.html" class="project-link-btn">View Details</a>
+            </div>
+        </div>
+        <div class="project-card reveal" data-category="sustainable">
+            <img src="assets/images/7.jpg" alt="Green Innovation Hub">
+            <div class="project-info">
+                <div class="project-cat">Sustainable</div>
+                <h3>Green Innovation Hub</h3>
+                <a href="pages/project-detail.html" class="project-link-btn">View Details</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TEAM -->
+<section id="team" class="team">
+    <div class="reveal">
+        <div class="section-label">The People</div>
+        <h2>Our Team</h2>
+    </div>
+    <div class="team-grid">
+        <div class="team-card reveal">
+            <div class="team-img">
+                <img src="assets/images/omer.jpg" alt="Omer Ahmed Basher">
+                <div class="team-overlay">
+                    <a href="https://www.facebook.com/share/1EXjEW4xwx/" target="_blank">📘</a>
+                </div>
+            </div>
+            <div class="team-info">
+                <h3>Omer Ahmed Basher</h3>
+                <p>Head Manager</p>
+            </div>
+        </div>
+        <div class="team-card reveal">
+            <div class="team-img">
+                <img src="assets/images/sheba.jpg" alt="Omar Hassan">
+                <div class="team-overlay">
+                    <a href="https://www.facebook.com/share/14F1hbYPAfe/" target="_blank">📘</a>
+                </div>
+            </div>
+            <div class="team-info">
+                <h3>Omar Hassan</h3>
+                <p>Senior Engineer</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="contact">
+    <div class="contact-left reveal">
+        <div class="section-label">Contact</div>
+        <h2>Let's Build<br><em>Something</em><br>Together</h2>
+        <div class="contact-details">
+            <div class="contact-item">
+                <div class="contact-item-icon">📍</div>
+                <div class="contact-item-text">
+                    <strong>Address</strong>
+                    <p>الخرطوم - شارع البلدية - برج التضامن<br>الطابق الثامن - شقة ٤.٨ ص ب / ٤٥٠٠٠</p>
+                </div>
+            </div>
+            <div class="contact-item">
+                <div class="contact-item-icon">📞</div>
+                <div class="contact-item-text">
+                    <strong>Phone</strong>
+                    <p>+249 913408777</p>
+                </div>
+            </div>
+            <div class="contact-item">
+                <div class="contact-item-icon">✉️</div>
+                <div class="contact-item-text">
+                    <strong>Email</strong>
+                    <p>annawcompany@gmail.com</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="reveal">
+        <form class="contact-form" id="contactForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <input type="text" name="from_name" placeholder="Your Name" required>
+                </div>
+                <div class="form-group">
+                    <input type="email" name="from_email" placeholder="Your Email" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <input type="text" name="project_type" placeholder="Project Type">
+            </div>
+            <div class="form-group">
+                <textarea name="message" placeholder="Tell us about your project" rows="5" required></textarea>
+            </div>
+            <button type="submit" class="submit-btn">
+                Send Message <span>→</span>
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+    <div class="footer-logo">ANNAW ARCHITECTURE</div>
+    <div class="footer-links">
+        <a href="#about">About</a>
+        <a href="#services">Services</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+        <a href="https://www.facebook.com/share/14F1hbYPAfe/" target="_blank">Facebook</a>
+    </div>
+    <div class="footer-copy">© 2024 ANNAW Architecture</div>
+</footer>
+
+<!-- EmailJS -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+    emailjs.init("Y-jmE_NpJMXEbIwz1");
+</script>
+
+<script>
+// ── Cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+    rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15;
+    cursor.style.transform = `translate(${mx - 4}px, ${my - 4}px)`;
+    ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a, button, .project-card, .service-card, .team-card').forEach(el => {
+    el.addEventListener('mouseenter', () => { ring.style.width = '60px'; ring.style.height = '60px'; ring.style.opacity = '0.5'; });
+    el.addEventListener('mouseleave', () => { ring.style.width = '36px'; ring.style.height = '36px'; ring.style.opacity = '1'; });
+});
+
+// ── Navbar scroll
+window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// ── Hamburger
+document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+});
+
+// ── Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+        if (e.isIntersecting) {
+            setTimeout(() => e.target.classList.add('visible'), i * 80);
+        }
+    });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+
+// ── Project filters
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        document.querySelectorAll('.project-card').forEach(card => {
+            card.style.opacity = (filter === 'all' || card.dataset.category === filter) ? '1' : '0.2';
+        });
+    });
+});
+
+// ── Language toggle (simple)
+const translations = {
+    en: { toggle: 'العربية' },
+    ar: { toggle: 'English' }
+};
+let currentLang = 'en';
+document.getElementById('langToggle').addEventListener('click', () => {
+    currentLang = currentLang === 'en' ? 'ar' : 'en';
+    document.getElementById('langToggle').textContent = translations[currentLang].toggle;
+    document.body.style.direction = currentLang === 'ar' ? 'rtl' : 'ltr';
+});
+
+// ── EmailJS form
+document.getElementById('contactForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = this.querySelector('.submit-btn');
+    btn.textContent = 'Sending...';
+
+    const params = {
+        from_name: this.querySelector('[name="from_name"]').value,
+        from_email: this.querySelector('[name="from_email"]').value,
+        project_type: this.querySelector('[name="project_type"]').value || 'Not specified',
+        message: this.querySelector('[name="message"]').value
+    };
+
+    emailjs.send('service_k0kf08l', 'template_jaq0dqq', params)
+        .then(() => {
+            btn.innerHTML = 'Message Sent ✓';
+            btn.style.background = '#2d6a4f';
+            this.reset();
+            setTimeout(() => { btn.innerHTML = 'Send Message <span>→</span>'; btn.style.background = ''; }, 3000);
+        })
+        .catch(err => {
+            btn.innerHTML = 'Send Message <span>→</span>';
+            alert('Failed to send. Please email us directly at annawcompany@gmail.com\n' + JSON.stringify(err));
+        });
+});
+</script>
+<script src="assets/js/construction-localization.js"></script>
+
+</body>
+</html>

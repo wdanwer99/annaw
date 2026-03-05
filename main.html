@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annaw - Choose Department</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('assets/images/logo.png') center center no-repeat;
+            background-size: contain;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .main-container {
+            text-align: center;
+            color: white;
+        }
+        
+        .logo {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 3rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        .departments {
+            display: flex;
+            gap: 3rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .department-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 3rem 2rem;
+            min-width: 300px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .department-card:hover {
+            transform: translateY(-10px);
+            background: rgba(231,76,60,0.2);
+            border-color: #e74c3c;
+        }
+        
+        .department-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+        
+        .department-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        
+        .department-desc {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        @media (max-width: 768px) {
+            .departments {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .logo {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <h1 class="logo">ANNAW</h1>
+        <p class="subtitle">Choose Your Department</p>
+        
+        <div class="departments">
+            <div class="department-card" onclick="window.location.href='construction.html'">
+                <div class="department-icon">🏗️</div>
+                <h2 class="department-title">Construction</h2>
+                <p class="department-desc">Architecture & Construction Services</p>
+            </div>
+            
+            <div class="department-card" onclick="window.location.href='agriculture.html'">
+                <div class="department-icon">🌾</div>
+                <h2 class="department-title">Agriculture</h2>
+                <p class="department-desc">Agricultural Products & Services</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
